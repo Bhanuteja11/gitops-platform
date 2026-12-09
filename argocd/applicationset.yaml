@@ -1,0 +1,48 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: podinfo-stack
+  namespace: argocd
+
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+
+  generators:
+    - git:
+        repoURL: https://github.com/Bhanuteja11/gitops-platform.git
+        revision: main
+        directories:
+          - path: apps/podinfo-stack/overlays/*
+
+  template:
+    metadata:
+      name: 'podinfo-{{.path.basename}}'
+
+    spec:
+      project: podinfo
+
+      source:
+        repoURL: https://github.com/Bhanuteja11/gitops-platform.git
+        targetRevision: main
+        path: '{{.path.path}}'
+
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: 'podinfo-{{.path.basename}}'
+
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+
+        syncOptions:
+          - CreateNamespace=true
+
+        retry:
+          limit: 3
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 2m
